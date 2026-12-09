@@ -1,0 +1,295 @@
+@Libra.Api_HostAddress = https://localhost:7002
+@MainCategoryId = 1
+@SubCategoryId = 1
+@AuthorId= 1
+
+# ==================================================
+# SAĞLIK KONTROLLERİ
+# ==================================================
+
+GET {{Libra.Api_HostAddress}}/health/live
+Accept: application/json
+###
+
+GET {{Libra.Api_HostAddress}}/health/ready
+Accept: application/json
+###
+
+# ======================================================================
+# KAYIT - GİRİŞ - E-POSTA DOĞRULAMA - -PAROLA SIFIRLAMA - REFRESH TOKEN
+# ======================================================================
+
+# Kayıt için henüz kullanılmamış bir TestEmail değeri kullan.
+POST {{Libra.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+{
+  "firstName": "Test",
+  "lastName": "Kullanıcısı",
+  "email": "{{TestEmail}}",
+  "password": "{{TestPassword}}"
+}
+
+###
+
+# Doğrulanmamış kullanıcının e-posta adresini yaz.
+POST {{Libra.Api_HostAddress}}/api/auth/resend-email-verification
+Content-Type: application/json
+{
+  "email": "{{TestEmail}}"
+}
+
+###
+
+# Geliştirme konsolunda üretilen doğrulama token'ını yaz.
+POST {{Libra.Api_HostAddress}}/api/auth/verify-email
+Content-Type: application/json
+{
+  "token": "{{EmailVerificationToken}}"
+}
+###
+
+# @name login
+POST {{Libra.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+{
+  "email": "{{TestEmail}}",
+  "password": "{{TestPassword}}"
+}
+###
+
+GET {{Libra.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+###
+
+# 
+POST {{Libra.Api_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+###
+
+# ==================================================
+# KULLANICI İŞLEMLERİ
+# Önce yukarıdaki login isteğini çalıştır.
+# ==================================================
+
+GET {{Libra.Api_HostAddress}}/api/users/1
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+###
+
+# ==================================================
+# KİTAP ANA KATEGORİLERİ
+# Önce yukarıdaki login isteğini çalıştır.
+# ==================================================
+
+POST {{Libra.Api_HostAddress}}/api/book-main-categories
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Edebiyat",
+  "slug": "edebiyat"
+}
+###
+
+GET {{Libra.Api_HostAddress}}/api/book-main-categories/{{MainCategoryId}}
+Accept: application/json
+###
+
+GET {{Libra.Api_HostAddress}}/api/book-main-categories?pageNumber=1&pageSize=20&search=roman&sort=name&direction=asc
+Accept: application/json
+###
+
+PUT {{Libra.Api_HostAddress}}/api/book-main-categories/{{MainCategoryId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Hikâye",
+  "slug": "hikaye"
+}
+###
+
+DELETE {{Libra.Api_HostAddress}}/api/book-main-categories/{{MainCategoryId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+###
+
+# ==================================================
+# KİTAP ALT KATEGORİLERİ
+# Önce yukarıdaki login isteğini çalıştır.
+# ==================================================
+
+POST {{Libra.Api_HostAddress}}/api/book-sub-categories
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "bookMainCategoryId": 4,
+  "name": "Roman",
+  "slug": "roman"
+}
+###
+
+GET {{Libra.Api_HostAddress}}/api/book-sub-categories/{{SubCategoryId}}
+Accept: application/json
+###
+
+GET {{Libra.Api_HostAddress}}/api/book-sub-categories?pageNumber=1&pageSize=20&search=roman&sort=name&direction=asc
+Accept: application/json
+###
+
+PUT {{Libra.Api_HostAddress}}/api/book-sub-categories/{{SubCategoryId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Şiir",
+  "slug": "siir",
+  "bookMainCategoryId": 4
+}
+###
+
+DELETE {{Libra.Api_HostAddress}}/api/book-sub-categories/{{SubCategoryId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+###
+
+# ==================================================
+# PAROLA SIFIRLAMA TESTİ
+# PasswordResetToken, geliştirme konsolundan User Secrets'a aktarılır.
+# Beklenen sonuç: eski oturumlar 401, yeni parolayla giriş 200.
+# ==================================================
+
+POST {{Libra.Api_HostAddress}}/api/auth/forgot-password
+Content-Type: application/json
+{
+  "email": "{{TestEmail}}"
+}
+###
+
+POST {{Libra.Api_HostAddress}}/api/auth/reset-password
+Content-Type: application/json
+{
+  "token": "{{PasswordResetToken}}",
+  "newPassword": "{{TestNewPassword}}"
+}
+###
+
+# Eski refresh token iptal edildi: 401
+POST {{Libra.Api_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+###
+
+# ==================================================
+# YAZAR İŞLEMLERİ
+# Önce login isteği çalıştırılmalıdır.
+# ==================================================
+
+POST {{Libra.Api_HostAddress}}/api/authors
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Ati",
+  "surname": "İlyev",
+  "slug": "ati-ilyev",
+  "biography": "1940 yılında doğmuştur."
+}
+###
+
+GET {{Libra.Api_HostAddress}}/api/authors/{{AuthorId}}
+Accept: application/json
+###
+
+GET {{Libra.Api_HostAddress}}/api/authors?pageNumber=1&pageSize=10&sort=name&direction=asc
+Accept: application/json
+###
+
+PUT {{Libra.Api_HostAddress}}/api/authors/6
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Atilla",
+  "surname": "İlhan",
+  "slug": "atilla-ilhan",
+  "biography": "1925 yılında doğmuştur."
+}
+###
+
+DELETE {{Libra.Api_HostAddress}}/api/authors/8
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+###
+
+# ==================================================
+# KİTAP İŞLEMLERİ
+# Önce login isteği çalıştırılmalıdır.
+# ==================================================
+
+POST {{Libra.Api_HostAddress}}/api/books
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Saatleri Ayarlama Enstitüsü",
+  "slug": "saatleri-ayarlama-enstitusu",
+  "bookSubCategoryId": 4,
+  "authorId": 2,
+  "isbn": "9786258437249",
+  "pageSize": 344
+}
+###
+
+GET {{Libra.Api_HostAddress}}/api/books/6
+Accept: application/json
+###
+
+GET {{Libra.Api_HostAddress}}/api/books?pageNumber=1&pageSize=10&sort=name&direction=asc
+Accept: application/json
+###
+
+PUT {{Libra.Api_HostAddress}}/api/books/6
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "name": "Saatleri Ayarlama Enstitüsü",
+  "slug": "saatleri-ayarlama-enstitusu",
+  "bookSubCategoryId": 4,
+  "authorId": 3,
+  "isbn": "9786258437249",
+  "pageSize": 344
+}
+###
+
+DELETE {{Libra.Api_HostAddress}}/api/books/8
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+###
+
+# ==================================================
+# ÖDÜNÇ ALMA - TESLİM ETME İŞLEMLERİ
+# Önce login isteği çalıştırılmalıdır.
+# ==================================================
+
+POST {{Libra.Api_HostAddress}}/api/borrow-books
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "userId" : 2,
+  "bookId" : 5
+}
+###
+
+POST {{Libra.Api_HostAddress}}/api/borrow-books/return
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "bookId" : 5
+}
+###
+
+POST {{Libra.Api_HostAddress}}/api/borrow-books/pay-penalty
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+{
+  "borrowId" : 4
+}

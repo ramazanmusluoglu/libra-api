@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Libra.Api/Libra.Api.csproj" />
+    <Project Path="Libra.Application/Libra.Application.csproj" />
+    <Project Path="Libra.Domain/Libra.Domain.csproj" />
+    <Project Path="Libra.Infrastructure/Libra.Infrastructure.csproj" />
+  </Folder>
+</Solution>
